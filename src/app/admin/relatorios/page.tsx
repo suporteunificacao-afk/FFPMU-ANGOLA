@@ -47,7 +47,6 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     return { value: result.count ?? 0, error: !!result.error };
   }
 
-  const financeRpc = (db as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: { transaction_type: string; status: string; total: number | string; transaction_count: number | string }[] | null; error: unknown }> }).rpc;
   const [members, families, visitors, visits, events, services, memberRowsResult, familyRowsResult, visitorRowsResult, attendanceRowsResult, financeResult] = await Promise.all([
     count("members", "created_at", true),
     count("families", "created_at", true),
@@ -79,7 +78,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       if (to) query = query.lte("church_services.service_date", to);
       return query;
     })(),
-    financeRpc("finance_report_totals", { p_church_id: churchId, p_from: from || null, p_to: to || null }),
+    (db as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: { transaction_type: string; status: string; total: number | string; transaction_count: number | string }[] | null; error: unknown }> }).rpc("finance_report_totals", { p_church_id: churchId, p_from: from || null, p_to: to || null }),
   ]);
 
   const metrics = [
