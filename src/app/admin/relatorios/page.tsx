@@ -48,7 +48,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   }
 
   const financeRpc = (db as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: { transaction_type: string; status: string; total: number | string; transaction_count: number | string }[] | null; error: unknown }> }).rpc;
-  const [members, families, visitors, visits, events, services, memberRowsResult, familyRowsResult, visitorRowsResult, financeResult] = await Promise.all([
+  const [members, families, visitors, visits, events, services, memberRowsResult, familyRowsResult, visitorRowsResult, attendanceRowsResult, financeResult] = await Promise.all([
     count("members", "created_at", true),
     count("families", "created_at", true),
     count("visitors", "created_at", true),
@@ -73,7 +73,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       if (to) query = query.lte("first_visit_date", to);
       return query;
     })(),
-    financeRpc("finance_report_totals", { p_church_id: churchId, p_from: from || null, p_to: to || null }),
+    (() => {\n      let query = db.from("service_attendance").select("id,status,service_id,church_services!inner(service_date)").eq("church_id", churchId).limit(5000);\n      if (from) query = query.gte("church_services.service_date", from);\n      if (to) query = query.lte("church_services.service_date", to);\n      return query;\n    })(),\n    financeRpc("finance_report_totals", { p_church_id: churchId, p_from: from || null, p_to: to || null }),
   ]);
 
   const metrics = [
@@ -85,7 +85,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     { label: "Cultos e serviços", value: services.value, detail: "Serviços agendados no período" },
   ];
   const hasError = [members, families, visitors, visits, events, services].some(item => item.error) ||
-    !!memberRowsResult.error || !!familyRowsResult.error || !!visitorRowsResult.error;
+    !!memberRowsResult.error || !!familyRowsResult.error || !!visitorRowsResult.error || !!attendanceRowsResult.error;
   const memberCategories = groupCount((memberRowsResult.data ?? []).map(row => row.category));
   const familyStatuses = groupCount((familyRowsResult.data ?? []).map(row => row.status));
   const monthlyVisitors = new Map<string, number>();
@@ -95,7 +95,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     monthlyVisitors.set(key, (monthlyVisitors.get(key) ?? 0) + 1);
   }
   const visitorMonths = [...monthlyVisitors.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  const financeRows = financeResult.data ?? [];
+  const attendanceRows = attendanceRowsResult.data ?? [];\n  const attendancePresent = attendanceRows.filter(row => row.status === "Presente").length;\n  const attendanceAbsent = attendanceRows.filter(row => row.status === "Ausente").length;\n  const attendanceJustified = attendanceRows.filter(row => row.status === "Justificada").length;\n  const attendanceServices = new Set(attendanceRows.map(row => row.service_id)).size;\n  const financeRows = financeResult.data ?? [];
   const financeIncoming = financeRows.filter(row => row.transaction_type === "entrada" && row.status === "confirmado").reduce((sum, row) => sum + Number(row.total), 0);
   const financeOutgoing = financeRows.filter(row => row.transaction_type === "saida" && row.status === "confirmado").reduce((sum, row) => sum + Number(row.total), 0);
   const financeCancelled = financeRows.filter(row => row.status === "anulado").reduce((sum, row) => sum + Number(row.transaction_count), 0);
@@ -105,7 +105,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     <section className="rounded-xl border border-slate-200 bg-white p-5"><h2 className="font-semibold text-[#142b4a]">Período do relatório</h2><form className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto]"><label className="text-xs font-medium text-slate-600">De<input type="date" name="from" value={from} max={to || undefined} className={dateField + " mt-1"}/></label><label className="text-xs font-medium text-slate-600">Até<input type="date" name="to" value={to} min={from || undefined} className={dateField + " mt-1"}/></label><button className="self-end rounded-lg bg-[#142b4a] px-4 py-2.5 text-sm font-semibold text-white">Aplicar</button><Link href="/admin/relatorios" className="self-end rounded-lg border border-slate-300 px-4 py-2.5 text-center text-sm font-semibold text-slate-700">Limpar</Link></form>{params.error === "range" && <p role="alert" className="mt-2 text-xs text-red-700">A data inicial não pode ser posterior à data final.</p>}</section>
     {(hasError || !!financeResult.error) && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Alguns indicadores não puderam ser consultados. Verifique as permissões do seu perfil.</p>}
     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{metrics.map(metric => <article key={metric.label} className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{metric.label}</p><p className="mt-2 text-3xl font-semibold tabular-nums text-[#142b4a]">{metric.value.toLocaleString("pt-AO")}</p><p className="mt-1 text-xs text-slate-500">{metric.detail}</p></article>)}</section>
-    <section className="space-y-3"><div><h2 className="text-xl font-semibold text-[#142b4a]">Resumo financeiro</h2><p className="text-sm text-slate-500">Totais agregados directamente na base de dados, considerando todas as movimentações autorizadas no período.</p></div>
+    <section className="space-y-3"><div><h2 className="text-xl font-semibold text-[#142b4a]">Resumo de presenças</h2><p className="text-sm text-slate-500">Registos de membros, visitantes e convidados nos cultos e serviços do período seleccionado.</p></div>{attendanceRowsResult.error ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Não foi possível consultar as presenças. Confirme as permissões da conta.</p> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><article className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Pessoas presentes</p><p className="mt-2 text-2xl font-semibold tabular-nums text-emerald-800">{attendancePresent.toLocaleString("pt-AO")}</p></article><article className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Ausências</p><p className="mt-2 text-2xl font-semibold tabular-nums text-rose-800">{attendanceAbsent.toLocaleString("pt-AO")}</p></article><article className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Faltas justificadas</p><p className="mt-2 text-2xl font-semibold tabular-nums text-amber-800">{attendanceJustified.toLocaleString("pt-AO")}</p></article><article className="rounded-xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">Serviços com registos</p><p className="mt-2 text-2xl font-semibold tabular-nums text-[#142b4a]">{attendanceServices.toLocaleString("pt-AO")}</p></article></div>}</section>\n    <section className="space-y-3"><div><h2 className="text-xl font-semibold text-[#142b4a]">Resumo financeiro</h2><p className="text-sm text-slate-500">Totais agregados directamente na base de dados, considerando todas as movimentações autorizadas no período.</p></div>
       {financeResult.error ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Não foi possível consultar os totais financeiros. Confirme se a migração de relatórios financeiros foi aplicada e se a conta tem a permissão necessária.</p> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <article className="rounded-xl border border-emerald-200 bg-white p-5"><p className="text-sm text-slate-500">Entradas confirmadas</p><p className="mt-2 text-2xl font-semibold tabular-nums text-emerald-800">{money(financeIncoming)}</p></article>
         <article className="rounded-xl border border-rose-200 bg-white p-5"><p className="text-sm text-slate-500">Saídas confirmadas</p><p className="mt-2 text-2xl font-semibold tabular-nums text-rose-800">{money(financeOutgoing)}</p></article>
