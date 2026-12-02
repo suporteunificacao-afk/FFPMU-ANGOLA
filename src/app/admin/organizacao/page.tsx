@@ -191,9 +191,13 @@ export default async function OrganizationPage({
                             <p className="font-medium text-slate-800">{church.name}</p>
                             {church.address && <p className="text-xs text-slate-500">{church.address}</p>}
                           </div>
-                          <span className={church.is_active ? "text-xs text-emerald-700" : "text-xs text-slate-500"}>
-                            {church.is_active ? "Activa" : "Inactiva"}
-                          </span>
+                          <form action={setLocalChurchActive} className="shrink-0">
+                            <input type="hidden" name="branch_id" value={church.id} />
+                            <input type="hidden" name="is_active" value={String(!church.is_active)} />
+                            <button className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600">
+                              {church.is_active ? "Desactivar" : "Activar"}
+                            </button>
+                          </form>
                         </li>
                       ))}
                     </ul>
