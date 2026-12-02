@@ -22,7 +22,7 @@ export default async function PastoralPage({ searchParams }: { searchParams: Pro
   if (roleIds.length) {
     const { data } = await supabase.from("role_permissions").select("permissions!inner(permission_key)")
       .in("role_id", roleIds).in("permissions.permission_key", ["pastoral.read","pastoral.manage"]);
-    const keys = (data ?? []).map((item: any) => item.permissions?.permission_key);
+    const keys = (data ?? []).map(item => (item.permissions as unknown as { permission_key: string } | null)?.permission_key);
     canRead = keys.includes("pastoral.read") || keys.includes("pastoral.manage");
     canManage = keys.includes("pastoral.manage");
   }
