@@ -5,7 +5,7 @@ As migrações devem ser revistas e aplicadas por ordem cronológica.
 ## Fundação da arquitectura nacional (2026-12-02)
 
 - `20261202150000_national_architecture_foundation.sql`: adiciona o catálogo das 21 províncias em `regions` e campos aditivos para situação de vida, validação do cadastro e contagens de filhos. Não reinterpreta valores históricos nem associa igrejas a províncias por inferência.
-- `20261202160000_national_roles_and_scope_security.sql`: cria os quatro perfis administrativos oficiais, adiciona permissões específicas e corrige o controlo de âmbito de `roles.manage` para não conceder acesso global fora do âmbito atribuído.
+- `20261202160000_national_roles_and_scope_security.sql`: cria os quatro perfis administrativos oficiais, adiciona permissões específicas e restringe atribuições de funções, leitura de perfis, gestão de províncias e igrejas locais ao âmbito nacional, provincial ou local correcto.
 
 ## Estado de validação
 
