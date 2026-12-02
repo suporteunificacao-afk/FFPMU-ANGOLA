@@ -91,6 +91,23 @@ with check (
   )
 );
 
+-- Remove legacy unscoped fallbacks from territorial read policies.
+drop policy if exists "authorized users read regions" on public.regions;
+create policy "authorized users read provinces in scope"
+on public.regions
+for select to authenticated
+using (
+  private.has_permission_for_scope(church_id, 'organization.read', id, null, null)
+);
+
+drop policy if exists "authorized users read branches" on public.branches;
+create policy "authorized users read local churches in scope"
+on public.branches
+for select to authenticated
+using (
+  private.has_permission_for_scope(church_id, 'branches.read', region_id, community_id, id)
+);
+
 -- Role assignment writes are constrained to the caller's own administrative scope.
 drop policy if exists "authorized users create role assignments" on public.role_assignments;
 create policy "authorized users create role assignments"
@@ -283,6 +300,7 @@ with grants(role_name, permission_key) as (
     ('Secretário provincial','reports.export'),
     ('Secretário provincial','audit.read'),
     ('Secretário provincial','registration_links.manage'),
+    ('Secretário local','branches.read'),
     ('Secretário local','members.create'),
     ('Secretário local','members.read'),
     ('Secretário local','members.update'),
