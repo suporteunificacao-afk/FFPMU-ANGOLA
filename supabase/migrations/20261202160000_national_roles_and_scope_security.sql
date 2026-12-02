@@ -258,8 +258,8 @@ with grants(role_name, permission_key) as (
 insert into public.role_permissions (role_id, permission_id)
 select r.id, p.id
 from public.roles r
-join public.permissions p on p.permission_key = grants.permission_key
 join grants on grants.role_name = r.name
+join public.permissions p on p.permission_key = grants.permission_key
 where r.is_system = true
 on conflict do nothing;
 
