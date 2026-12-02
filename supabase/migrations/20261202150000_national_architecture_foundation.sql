@@ -75,7 +75,11 @@ begin
   ) then
     alter table public.members
       add constraint members_deceased_date_check
-      check (life_status is distinct from 'Falecido' or deceased_at is not null);
+      check (
+        (life_status is null and deceased_at is null)
+        or (life_status = 'Activo' and deceased_at is null)
+        or (life_status = 'Falecido' and deceased_at is not null)
+      );
   end if;
 
   if not exists (
