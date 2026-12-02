@@ -57,7 +57,7 @@ export async function createPastoralRecord(formData: FormData) {
 }
 
 export async function updatePastoralRecord(formData: FormData) {
-  const { supabase, user, profile } = await context();
+  const { supabase, profile } = await context();
   const id = text(formData, "record_id", 64);
   const date = text(formData, "record_date", 10);
   const title = text(formData, "title", 160);
