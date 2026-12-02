@@ -61,6 +61,36 @@ $$;
 revoke all on function private.has_permission_for_scope(uuid,text,uuid,uuid,uuid) from public;
 grant execute on function private.has_permission_for_scope(uuid,text,uuid,uuid,uuid) to authenticated;
 
+-- Province creation and editing is a national-only operation.
+drop policy if exists "authorized users manage regions" on public.regions;
+create policy "national users manage provinces"
+on public.regions
+for all to authenticated
+using (
+  private.has_permission_for_scope(church_id, 'provinces.manage', id, null, null)
+)
+with check (
+  private.has_permission_for_scope(church_id, 'provinces.manage', id, null, null)
+);
+
+-- Local churches are managed through their province. The national assignment
+-- matches every province; a future explicitly-authorized provincial role can
+-- only affect branches belonging to its assigned province.
+drop policy if exists "authorized users manage branches" on public.branches;
+create policy "authorized users manage local churches"
+on public.branches
+for all to authenticated
+using (
+  private.has_permission_for_scope(
+    church_id, 'churches.manage', region_id, community_id, id
+  )
+)
+with check (
+  private.has_permission_for_scope(
+    church_id, 'churches.manage', region_id, community_id, id
+  )
+);
+
 -- Role assignment writes are constrained to the caller's own administrative scope.
 drop policy if exists "authorized users create role assignments" on public.role_assignments;
 create policy "authorized users create role assignments"
