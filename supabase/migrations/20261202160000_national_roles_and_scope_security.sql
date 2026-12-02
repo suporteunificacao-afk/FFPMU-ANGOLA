@@ -150,6 +150,18 @@ using (
   )
 );
 
+-- Profile details are visible only within the caller's administrative scope.
+drop policy if exists "users read own profile or authorized profiles" on public.profiles;
+create policy "users read own profile or authorized profiles"
+on public.profiles
+for select to authenticated
+using (
+  id = (select auth.uid())
+  or private.has_permission_for_scope(
+    church_id, 'profiles.read', null, null, branch_id
+  )
+);
+
 -- Official permission catalog. These permissions are introduced before their
 -- respective application screens/policies so later phases can bind to stable keys.
 insert into public.permissions (permission_key, description)
