@@ -2,9 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { navigation } from "@/lib/config";
-import { LayoutDashboard, Users, UserPlus, House, Network, Church, Music2, CalendarDays, ClipboardList, ListMusic, Calendar, UserCheck, HandHeart, Megaphone, Wallet, ChartNoAxesCombined, ShieldCheck, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, Users, UserPlus, House, Network, Building2, Church, Music2, CalendarDays, ClipboardList, ListMusic, Calendar, UserCheck, HandHeart, Megaphone, Wallet, ChartNoAxesCombined, ShieldCheck, Settings, LogOut } from "lucide-react";
 
-const icons = { "layout-dashboard": LayoutDashboard, users: Users, "user-plus": UserPlus, house: House, network: Network, church: Church, "music-2": Music2, "calendar-days": CalendarDays, "clipboard-list": ClipboardList, "list-music": ListMusic, calendar: Calendar, "user-check": UserCheck, "hand-heart": HandHeart, megaphone: Megaphone, wallet: Wallet, "chart-no-axes-combined": ChartNoAxesCombined, "shield-check": ShieldCheck, settings: Settings } as const;
+const icons = { "layout-dashboard": LayoutDashboard, users: Users, "user-plus": UserPlus, house: House, network: Network, building: Building2, church: Church, "music-2": Music2, "calendar-days": CalendarDays, "clipboard-list": ClipboardList, "list-music": ListMusic, calendar: Calendar, "user-check": UserCheck, "hand-heart": HandHeart, megaphone: Megaphone, wallet: Wallet, "chart-no-axes-combined": ChartNoAxesCombined, "shield-check": ShieldCheck, settings: Settings } as const;
 
 async function signOut() {
   "use server";
